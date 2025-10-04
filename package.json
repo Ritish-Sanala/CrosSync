@@ -1,0 +1,16 @@
+{
+  "name": "crossync",
+  "version": "1.0.0",
+  "description": "A Chrome extension that automatically syncs your LeetCode solutions to GitHub, helping you maintain a comprehensive record of your competitive programming journey.",
+  "main": "test_regex.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs"
+}

@@ -1,0 +1,244 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CodeSync - Configuration</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <div class="header">
+      <h1>CodeSync</h1>
+      <p>Configure your GitHub integration</p>
+    </div>
+    
+    <div class="form-container">
+      <div class="input-group-with-tooltip">
+        <label for="github-token">GitHub Personal Access Token <span class="tooltip-icon" data-tooltip="Your GitHub Personal Access Token with 'repo' scope. Click the link below to create one.">ⓘ</span></label>
+        <input type="password" id="github-token" placeholder="ghp_xxxxxxxxxxxx" required>
+        <small>Required scopes: repo (for private repos) or public_repo (for public repos only). <a href='https://github.com/settings/tokens/new?scopes=repo&description=CodeSync%20Extension' target='_blank'>Create token with correct scopes</a></small>
+      </div>
+      
+      <div class="input-group-with-tooltip">
+        <label for="repo-name">Repository Name <span class="tooltip-icon" data-tooltip="Format: username/repository-name. Example: johndoe/leetcode-solutions. Repository will be created if it doesn't exist.">ⓘ</span></label>
+        <input type="text" id="repo-name" placeholder="username/repository" required>
+        <small>Repository will be created automatically if it doesn't exist (requires token with repo creation permissions).</small>
+      </div>
+      
+      <button id="save-btn" class="btn-primary">Save Configuration</button>
+      <button id="test-repo-btn" class="btn-secondary">Test Repository Access</button>
+      
+      <!-- Repository Status Indicator -->
+      <div id="repo-status-container" class="repo-status hidden">
+        <span id="repo-status-icon" class="status-indicator">●</span>
+        <span id="repo-status-text" class="status-text"></span>
+        <button id="create-repo-btn" class="btn-create-repo hidden">Create Repository</button>
+      </div>
+    </div>
+    
+    <!-- Preferences Section -->
+    <div class="preferences-container">
+      <h3>Preferences</h3>
+      <div class="preference-item">
+        <div class="toggle-container">
+          <input type="checkbox" id="auto-sync-toggle" class="toggle-input">
+          <label for="auto-sync-toggle" class="toggle-label">
+            <span class="toggle-slider"></span>
+          </label>
+          <span class="toggle-text">Enable Automatic Sync <span class="tooltip-icon" data-tooltip="When enabled, solutions are automatically synced to GitHub immediately after successful LeetCode submissions. Disable for manual control.">ⓘ</span></span>
+        </div>
+        <div class="auto-sync-status" id="auto-sync-status">
+          <span class="status-indicator" id="auto-sync-indicator">●</span>
+          <span class="status-text" id="auto-sync-text">Disabled</span>
+        </div>
+        <p class="preference-description">
+          When enabled, solutions will be automatically synced to GitHub after successful submissions on LeetCode.
+        </p>
+      </div>
+    </div>
+    
+    <div id="status-message" class="status-message hidden">
+      <div id="status-message-text" class="status-message-text"></div>
+      <div id="status-message-suggestion" class="status-message-suggestion hidden"></div>
+      <a id="status-message-help-link" class="status-message-help-link hidden" target="_blank">Learn more →</a>
+    </div>
+    
+    <!-- Success Animation Container -->
+    <div id="success-animation-container" class="success-animation-container"></div>
+    
+    <!-- Actions Section -->
+    <div class="actions-container">
+      <button id="sync-current-btn" class="btn-secondary">Sync Current Problem</button>
+      <button id="clear-cache-btn" class="btn-danger">Clear Cache</button>
+    </div>
+    
+    <!-- Sync Status Section -->
+    <div id="sync-status-container" class="sync-status-container hidden">
+      <div id="sync-status-text">Ready</div>
+      <div id="sync-progress" class="hidden">●●●</div>
+      
+      <!-- Progress Bar Container -->
+      <div class="progress-bar-container">
+        <div id="batch-progress-bar" class="progress-bar-fill" style="width: 0%"></div>
+        <span id="batch-progress-percentage" class="progress-percentage">0%</span>
+      </div>
+      
+      <!-- Batch Details Container -->
+      <div id="batch-details-container" class="batch-details hidden">
+        <div class="batch-detail-row">
+          <span class="batch-detail-label">Progress:</span>
+          <span id="batch-current-total" class="batch-detail-value">Processing 0 of 0 problems</span>
+        </div>
+        <div class="batch-detail-row">
+          <span class="batch-detail-label">Chunk:</span>
+          <span id="batch-chunk-progress" class="batch-detail-value">Chunk 0 of 0</span>
+        </div>
+        <div class="batch-detail-row">
+          <span class="batch-detail-label">Est. Time:</span>
+          <span id="batch-time-remaining" class="batch-detail-value">Est. time remaining: 0 minutes</span>
+        </div>
+        <div class="batch-detail-row">
+          <span class="batch-detail-label">Speed:</span>
+          <span id="batch-throughput" class="batch-detail-value">Speed: 0 problems/min</span>
+        </div>
+      </div>
+      
+      <!-- Cancel Button -->
+      <button id="cancel-batch-btn" class="btn btn-danger btn-small cancel-batch-btn hidden">Cancel Batch</button>
+      
+      <!-- Memory Monitoring Display -->
+      <div id="memory-stats-container" class="memory-stats hidden">
+        <div class="batch-detail-row">
+          <span class="batch-detail-label">Memory:</span>
+          <span id="memory-current" class="batch-detail-value">Memory: 0 MB</span>
+        </div>
+        <div class="batch-detail-row">
+          <span class="batch-detail-label">Growth:</span>
+          <span id="memory-growth" class="batch-detail-value normal">Growth: +0 MB</span>
+        </div>
+        <span id="memory-warning-message" class="memory-warning hidden">⚠️ High memory usage detected</span>
+      </div>
+    </div>
+    
+    <!-- Cache Statistics Section -->
+    <div class="stats-container">
+      <h3>Cache Statistics</h3>
+      <div class="stats-grid">
+        <div class="stat-item">
+          <div class="stat-label">Total Problems</div>
+          <div id="stat-total" class="stat-value">0</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">Successfully Synced</div>
+          <div id="stat-synced" class="stat-value">0</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">Pending Sync</div>
+          <div id="stat-pending" class="stat-value">0</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">Failed Syncs</div>
+          <div id="stat-failed" class="stat-value">0</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">Storage Usage</div>
+          <div id="stat-storage" class="stat-value">0%</div>
+        </div>
+        
+        <div class="stat-item">
+          <div class="stat-label">API Requests Left <span class="tooltip-icon" data-tooltip="GitHub API allows 5,000 requests per hour for authenticated users. Extension pauses when limit is low.">ⓘ</span></div>
+          <div id="stat-rate-limit" class="stat-value">-</div>
+        </div>
+        
+        <div class="stat-item">
+          <div class="stat-label">Rate Limit Resets</div>
+          <div id="stat-rate-reset" class="stat-value">-</div>
+        </div>
+        
+        <div class="stat-item">
+          <div class="stat-label">Pending Requests</div>
+          <div id="stat-queue-pending" class="stat-value">0</div>
+        </div>
+        
+        <div class="stat-item">
+          <div class="stat-label">High Priority</div>
+          <div id="stat-queue-high" class="stat-value">0</div>
+        </div>
+        
+        <div class="stat-item">
+          <div class="stat-label">Queue Status <span class="tooltip-icon" data-tooltip="Shows the status of the request queue: Active (processing), Paused (rate limited), Idle (no pending requests).">ⓘ</span></div>
+          <div id="stat-queue-status" class="stat-value queue-status-indicator">Active</div>
+        </div>
+        
+        <!-- Repository Info -->
+        <div class="stat-item stat-item-full-width">
+          <div class="stat-label">Current Repository</div>
+          <div id="stat-repo-name" class="stat-value">Not configured</div>
+          <div id="stat-repo-status" class="repo-status-text">Not validated</div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Batch Sync Settings Section -->
+    <div class="batch-settings-section">
+      <h3>Batch Sync Settings</h3>
+      <div class="batch-setting-row">
+        <label class="batch-setting-label" for="batch-size-input">Max Problems per Batch <span class="tooltip-icon" data-tooltip="Maximum number of problems to sync in one batch operation. Lower values reduce memory usage but take longer. Recommended: 10-20.">ⓘ</span></label>
+        <input type="number" id="batch-size-input" class="batch-setting-input" min="1" max="50" value="10">
+        <div class="batch-help-text">Recommended: 10-20 problems per batch</div>
+      </div>
+      
+      <div class="batch-setting-row">
+        <label class="batch-setting-label">
+          <input type="checkbox" id="enable-chunking-checkbox" class="batch-setting-checkbox" checked>
+          Enable Chunked Processing
+        </label>
+        <div class="batch-help-text">Process batch in smaller chunks to prevent timeouts</div>
+      </div>
+      
+      <div class="batch-setting-row">
+        <label class="batch-setting-label" for="chunk-size-input">Chunk Size <span class="tooltip-icon" data-tooltip="Number of problems processed before yielding control to prevent browser freezing. Lower values are safer but slower. Recommended: 5.">ⓘ</span></label>
+        <input type="number" id="chunk-size-input" class="batch-setting-input" min="1" max="10" value="5">
+        <div class="batch-help-text">Lower values prevent timeouts (Recommended: 5)</div>
+      </div>
+      
+      <div class="batch-setting-row">
+        <label class="batch-setting-label">
+          <input type="checkbox" id="enable-memory-monitoring-checkbox" class="batch-setting-checkbox" checked>
+          Enable Memory Monitoring <span class="tooltip-icon" data-tooltip="Tracks memory usage during batch operations and warns if usage is high. Only works in Chrome. Disable if experiencing performance issues.">ⓘ</span>
+        </label>
+        <div class="batch-help-text">Track memory usage during batch operations (Chrome only)</div>
+      </div>
+      
+      <button id="save-batch-config-btn" class="btn btn-primary">Save Batch Settings</button>
+      
+      <!-- Add batch status statistics -->
+      <div class="stats-grid" style="margin-top: 15px;">
+        <div class="stat-item">
+          <div class="stat-label">Batch Size</div>
+          <div id="stat-batch-size" class="stat-value">10</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">Batch Status</div>
+          <div id="stat-batch-status" class="stat-value batch-status-idle">Idle</div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Recent Syncs Section -->
+    <div class="recent-syncs-container">
+      <div class="recent-syncs-header">
+        <h3>Recent Syncs</h3>
+        <button id="refresh-syncs-btn" class="icon-btn" aria-label="Refresh syncs">⟳</button>
+      </div>
+      <div id="empty-syncs-message" class="empty-message">No synced problems yet</div>
+      <div id="syncs-list" class="syncs-list"></div>
+    </div>
+    
+    <div class="footer">
+      <small>Need a token? <a href="https://github.com/settings/tokens/new" target="_blank">Create one here</a></small>
+    </div>
+    
+    <script src="popup.js"></script>
+  </body>
+</html>
